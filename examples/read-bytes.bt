@@ -1,0 +1,7 @@
+tracepoint:syscalls:sys_exit_read
+/pid == $1 && args.ret > 0/
+{
+  @bytes[tid] = sum(args.ret);
+  @sizes = hist(args.ret);
+}
+interval:s:10 { exit(); }

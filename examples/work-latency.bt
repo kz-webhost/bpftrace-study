@@ -1,0 +1,13 @@
+uprobe:/tmp/bt-demo:work
+/pid == $1/
+{
+  @start[tid] = nsecs;
+}
+uretprobe:/tmp/bt-demo:work
+/@start[tid]/
+{
+  @work_us = hist((nsecs - @start[tid]) / 1000);
+  delete(@start[tid]);
+}
+interval:s:10 { exit(); }
+END { clear(@start); }

@@ -1,0 +1,21 @@
+BEGIN {
+  printf("Tracing read latency for PID %d for 10 seconds\n", $1);
+}
+tracepoint:syscalls:sys_enter_read
+/pid == $1/
+{
+  @start[tid] = nsecs;
+}
+tracepoint:syscalls:sys_exit_read
+/@start[tid]/
+{
+  $us = (nsecs - @start[tid]) / 1000;
+  @latency_us = hist($us);
+  delete(@start[tid]);
+}
+interval:s:10 {
+  exit();
+}
+END {
+  clear(@start);
+}

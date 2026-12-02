@@ -1,0 +1,4 @@
+tracepoint:syscalls:sys_enter_write {
+  @calls[comm] = count();
+  @requested[comm] = sum(args.count);
+}

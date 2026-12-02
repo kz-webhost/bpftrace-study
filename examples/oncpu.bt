@@ -1,0 +1,6 @@
+profile:hz:49
+/pid == $1/
+{
+  @[ustack] = count();
+}
+interval:s:10 { exit(); }

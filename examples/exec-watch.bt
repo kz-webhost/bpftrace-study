@@ -1,0 +1,5 @@
+tracepoint:syscalls:sys_enter_execve {
+  printf("pid=%d comm=%s target=%s\n",
+         pid, comm, str(args.filename));
+}
+interval:s:10 { exit(); }
