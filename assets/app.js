@@ -2,16 +2,27 @@
 (() => {
   const $ = (q, root = document) => root.querySelector(q);
   const $$ = (q, root = document) => [...root.querySelectorAll(q)];
-  const page = Number(document.body.dataset.page);
-  const storageKey = 'bpftrace-notes-completed-v1';
-  const load = () => { try { const v = JSON.parse(localStorage.getItem(storageKey) || '[]'); return Array.isArray(v) ? v.filter(n => Number.isInteger(n) && n >= 0 && n < 10) : []; } catch { return []; } };
+  const page = document.body.dataset.page;
+  const chapterIds = $$('[data-chapter]').map(a => a.dataset.chapter);
+  const storageKey = 'bpftrace-notes-completed-v2';
+  // Preserve v1 reading records when a chapter is inserted into the learning order.
+  const legacyChapters = ['index', 'first-run', 'how-it-works', 'language', 'probes', 'maps', 'latency', 'recipes', 'operations', 'reference'];
+  const load = () => {
+    try {
+      const stored = localStorage.getItem(storageKey);
+      const v = JSON.parse(stored ?? localStorage.getItem('bpftrace-notes-completed-v1') ?? '[]');
+      if (!Array.isArray(v)) return [];
+      const ids = stored === null ? v.filter(Number.isInteger).map(n => legacyChapters[n]) : v;
+      return ids.filter(id => chapterIds.includes(id));
+    } catch { return []; }
+  };
   let completed = new Set(load());
   const save = () => { try { localStorage.setItem(storageKey, JSON.stringify([...completed])); } catch { /* Reading remains available without storage. */ } };
   function renderProgress() {
-    $('#progress-text').textContent = `${completed.size} / 10개 장 읽음`;
-    $('#progress-bar').style.width = `${completed.size * 10}%`;
-    $$('[data-chapter]').forEach(a => {
-      const n = Number(a.dataset.chapter), done = completed.has(n);
+    $('#progress-text').textContent = `${completed.size} / ${chapterIds.length}개 장 읽음`;
+    $('#progress-bar').style.width = `${completed.size / chapterIds.length * 100}%`;
+    $$('[data-chapter]').forEach((a, n) => {
+      const done = completed.has(a.dataset.chapter);
       a.classList.toggle('done', done);
       $('.num', a).textContent = done ? '✓' : String(n).padStart(2, '0');
       a.setAttribute('aria-label', `${String(n).padStart(2, '0')} ${a.querySelector('span:last-child').textContent}${done ? ', 읽음' : ''}`);

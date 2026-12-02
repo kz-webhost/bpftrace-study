@@ -16,6 +16,7 @@ class Page(HTMLParser):
         if 'id' in a:self.ids.append(a['id'])
         if tag=='h1':self.h1+=1
         if tag=='html':self.lang=a.get('lang')
+        if tag=='meta' and a.get('name')=='robots':self.robots=a.get('content','')
         if tag=='a' and a.get('aria-current')=='page':self.current+=1
         if tag in ['a','link','script']:
             dest=a.get('href') or a.get('src')
@@ -30,6 +31,7 @@ for name,p in pages.items():
     if p.h1!=1:errors.append(f'{name}: expected one h1, got {p.h1}')
     if p.current!=1:errors.append(f'{name}: expected one active chapter')
     if p.lang!='ko':errors.append(f'{name}: expected Korean language tag')
+    if not {'noindex','nofollow'} <= set(getattr(p,'robots','').split(',')):errors.append(f'{name}: expected noindex,nofollow')
     for id,n in Counter(p.ids).items():
         if n>1:errors.append(f'{name}: duplicate id {id}')
     for href in p.links:
@@ -45,7 +47,7 @@ for file in (ROOT/'examples').iterdir():
     if file.read_text().strip() not in codes:errors.append(f'{file.name}: downloadable example differs from rendered source')
 index_text=(ROOT/'assets/search-index.js').read_text()
 index=json.loads(index_text.removeprefix('window.BPF_SEARCH_INDEX = ').rstrip(';\n'))
-if len(index)!=10 or {e['url'] for e in index}!=set(pages):errors.append('Search index does not match the 10 pages')
+if len(index)!=len(pages) or {e['url'] for e in index}!=set(pages):errors.append('Search index does not match the pages')
 for item in index:
     if not item['text'] or len(item['text'])<100:errors.append('Empty searchable page')
 if errors:
